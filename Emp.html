@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Employee - Leave Request</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  * { box-sizing: border-box; }
+  body { background: #E6D7B9; font-family: Arial; margin: 0; padding: 0; }
+
+  /* Navbar */
+  .navbar {
+    background: #800020;
+    color: white;
+    padding: 14px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .navbar .title { font-size: 18px; font-weight: bold; }
+  .navbar .user-info { font-size: 13px; display: flex; align-items: center; gap: 15px; }
+  .navbar .logout {
+    background: rgba(255,255,255,0.2);
+    padding: 5px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    border: none;
+    color: white;
+  }
+  .navbar .logout:hover { background: rgba(255,255,255,0.35); }
+
+  .container { padding: 25px 30px; }
+
+  .form-card {
+    background: white;
+    padding: 25px;
+    border-radius: 10px;
+    max-width: 560px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    margin-bottom: 30px;
+  }
+  .form-card h3 { color: #800020; margin-top: 0; font-size: 16px; }
+
+  label { font-size: 13px; font-weight: bold; color: #555; display: block; margin-bottom: 4px; }
+  select, input[type="date"], textarea {
+    width: 100%; padding: 9px 10px; border: 1px solid #ddd;
+    border-radius: 5px; font-size: 13px; margin-bottom: 14px; outline: none;
+  }
+  select:focus, input:focus, textarea:focus { border-color: #800020; }
+
+  .date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+  .days-badge {
+    display: inline-block; background: #f0e6d3; color: #800020;
+    padding: 4px 12px; border-radius: 12px; font-size: 12px;
+    font-weight: bold; margin-bottom: 14px;
+  }
+
+  .btn-row { display: flex; gap: 10px; }
+  .btn-draft  { background: #6c757d; color: white; padding: 9px 20px; border: none; border-radius: 5px; cursor: pointer; font-size: 13px; }
+  .btn-submit { background: #800020; color: white; padding: 9px 20px; border: none; border-radius: 5px; cursor: pointer; font-size: 13px; }
+  .btn-draft:hover  { background: #5a6268; }
+  .btn-submit:hover { background: #600018; }
+
+  .edit-notice {
+    display: none; background: #fff3cd; color: #856404;
+    padding: 9px 12px; border-radius: 5px; font-size: 13px;
+    margin-bottom: 14px; border-left: 3px solid #d4a017;
+  }
+  .form-card.editing { border: 2px solid #d4a017; }
+
+  /* Table */
+  h3.section-title { color: #800020; margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+  th { background: #800020; color: white; padding: 11px 12px; text-align: left; font-size: 13px; }
+  td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+
+  .badge { padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; }
+  .draft     { background: #e9ecef; color: #495057; }
+  .submitted { background: #fff3cd; color: #856404; }
+  .approved  { background: #d4edda; color: #155724; }
+  .rejected  { background: #f8d7da; color: #721c24; }
+
+  .action-btn {
+    padding: 5px 10px; border: none; border-radius: 4px;
+    cursor: pointer; font-size: 11px; font-weight: bold; margin-right: 4px;
+  }
+  .btn-edit-row   { background: #d4a017; color: white; }
+  .btn-send-row   { background: #800020; color: white; }
+  .btn-delete-row { background: #dc3545; color: white; }
+
+  .empty-row td { text-align: center; color: #aaa; padding: 30px; }
+</style>
+</head>
+<body>
+
+<!-- Navbar -->
+<div class="navbar">
+  <div class="title"><i class="fa-solid fa-calendar-check"></i> Leave System</div>
+  <div class="user-info">
+    <span><i class="fa-solid fa-user"></i> <span id="displayName"></span></span>
+    <span style="opacity:0.7;font-size:11px;">Employee</span>
+    <button class="logout" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Form -->
+  <div class="form-card" id="formCard">
+    <h3><i class="fa-solid fa-plus-circle"></i> New Leave Request</h3>
+
+    <div class="edit-notice" id="editNotice">
+      <i class="fa-solid fa-pen"></i> You are editing a Draft — update and save or submit.
+    </div>
+
+    <label>Leave Type</label>
+    <select id="leaveType">
+      <option value="Annual">Annual Leave</option>
+      <option value="Sick">Sick Leave</option>
+      <option value="Casual">Casual Leave</option>
+    </select>
+
+    <div class="date-row">
+      <div>
+        <label>Start Date</label>
+        <input type="date" id="startDate" onchange="updateDays()">
+      </div>
+      <div>
+        <label>End Date</label>
+        <input type="date" id="endDate" onchange="updateDays()">
+      </div>
+    </div>
+
+    <div id="daysDisplay"></div>
+
+    <label>Reason</label>
+    <textarea id="reason" rows="3" placeholder="Enter reason for leave..."></textarea>
+
+    <input type="hidden" id="editIndex" value="-1">
+
+    <div class="btn-row">
+      <button class="btn-draft"  onclick="saveRequest('Draft')"><i class="fa-solid fa-floppy-disk"></i> Save as Draft</button>
+      <button class="btn-submit" onclick="saveRequest('Submitted')"><i class="fa-solid fa-paper-plane"></i> Submit Request</button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <h3 class="section-title"><i class="fa-solid fa-list"></i> My Leave Requests</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Leave Type</th>
+        <th>Start Date</th>
+        <th>End Date</th>
+        <th>Days</th>
+        <th>Reason</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="table"></tbody>
+  </table>
+
+</div>
+
+<script>
+  // ---- Auth check ----
+  let currentUser = localStorage.getItem("currentUser");
+  let currentRole = localStorage.getItem("currentRole");
+  if (!currentUser || currentRole !== "employee") {
+    window.location.href = "login.html";
+  }
+  document.getElementById("displayName").textContent = currentUser;
+
+  function logout() {
+    localStorage.removeItem("currentUser");
+    localStorage.removeItem("currentRole");
+    window.location.href = "login.html";
+  }
+
+  // ---- Storage ----
+  function getRequests() { return JSON.parse(localStorage.getItem("leaveRequests")) || []; }
+  function saveRequests(r) { localStorage.setItem("leaveRequests", JSON.stringify(r)); }
+
+  // ---- Days calc ----
+  function calcDays(start, end) {
+    if (!start || !end) return 0;
+    return Math.round((new Date(end) - new Date(start)) / (1000*60*60*24)) + 1;
+  }
+  function updateDays() {
+    let s = document.getElementById("startDate").value;
+    let e = document.getElementById("endDate").value;
+    let d = calcDays(s, e);
+    document.getElementById("daysDisplay").innerHTML =
+      (s && e && d > 0) ? `<div class="days-badge"><i class="fa-solid fa-sun"></i> ${d} day${d>1?'s':''}</div>` : "";
+  }
+
+  // ---- Save / Edit ----
+  function saveRequest(status) {
+    let type   = document.getElementById("leaveType").value;
+    let start  = document.getElementById("startDate").value;
+    let end    = document.getElementById("endDate").value;
+    let reason = document.getElementById("reason").value.trim();
+    let idx    = parseInt(document.getElementById("editIndex").value);
+
+    if (!start || !end)  { alert("Please enter start and end date."); return; }
+    if (end < start)     { alert("End date must be after start date."); return; }
+    let days = calcDays(start, end);
+    if (days <= 0)       { alert("Total days must be greater than 0."); return; }
+
+    let requests = getRequests();
+    let req = { employee: currentUser, type, start, end, days, reason, status };
+
+    if (idx >= 0) {
+      if (requests[idx].status !== "Draft") { alert("Only Draft requests can be edited."); return; }
+      requests[idx] = req;
+    } else {
+      requests.push(req);
+    }
+
+    saveRequests(requests);
+    clearForm();
+    render();
+  }
+
+  function editRequest(i) {
+    let r = getRequests()[i];
+    if (r.status !== "Draft") { alert("Only Draft requests can be edited."); return; }
+    document.getElementById("leaveType").value = r.type;
+    document.getElementById("startDate").value  = r.start;
+    document.getElementById("endDate").value    = r.end;
+    document.getElementById("reason").value     = r.reason;
+    document.getElementById("editIndex").value  = i;
+    document.getElementById("editNotice").style.display = "block";
+    document.getElementById("formCard").classList.add("editing");
+    updateDays();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function deleteRequest(i) {
+    let requests = getRequests();
+    if (requests[i].status !== "Draft") { alert("Only Draft requests can be deleted."); return; }
+    if (!confirm("Delete this draft request?")) return;
+    requests.splice(i, 1);
+    saveRequests(requests);
+    render();
+  }
+
+  function submitDraft(i) {
+    let requests = getRequests();
+    if (requests[i].status !== "Draft") return;
+    if (!confirm("Submit this request to your manager?")) return;
+    requests[i].status = "Submitted";
+    saveRequests(requests);
+    render();
+  }
+
+  function clearForm() {
+    document.getElementById("leaveType").value = "Annual";
+    document.getElementById("startDate").value = "";
+    document.getElementById("endDate").value   = "";
+    document.getElementById("reason").value    = "";
+    document.getElementById("editIndex").value = "-1";
+    document.getElementById("daysDisplay").innerHTML = "";
+    document.getElementById("editNotice").style.display = "none";
+    document.getElementById("formCard").classList.remove("editing");
+  }
+
+  // ---- Render ----
+  function render() {
+    let requests = getRequests();
+    let mine = requests.map((r,i) => ({...r,_i:i})).filter(r => r.employee === currentUser);
+    let tbody = document.getElementById("table");
+    tbody.innerHTML = "";
+
+    if (mine.length === 0) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="7"><i class="fa-solid fa-inbox"></i><br>No leave requests yet</td></tr>`;
+      return;
+    }
+
+    mine.reverse().forEach(r => {
+      let badge = `<span class="badge ${r.status.toLowerCase()}">${r.status}</span>`;
+      let actions = r.status === "Draft" ? `
+        <button class="action-btn btn-edit-row"   onclick="editRequest(${r._i})"><i class="fa-solid fa-pen"></i> Edit</button>
+        <button class="action-btn btn-send-row"   onclick="submitDraft(${r._i})"><i class="fa-solid fa-paper-plane"></i> Submit</button>
+        <button class="action-btn btn-delete-row" onclick="deleteRequest(${r._i})"><i class="fa-solid fa-trash"></i> Delete</button>
+      ` : `<span style="color:#aaa;font-size:12px;">No actions available</span>`;
+
+      tbody.innerHTML += `
+        <tr>
+          <td>${r.type}</td>
+          <td>${r.start}</td>
+          <td>${r.end}</td>
+          <td><b>${r.days}</b> day${r.days>1?'s':''}</td>
+          <td>${r.reason || "—"}</td>
+          <td>${badge}</td>
+          <td>${actions}</td>
+        </tr>`;
+    });
+  }
+
+  render();
+</script>
+</body>
+</html>

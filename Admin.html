@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin</title>
+
+<style>
+
+body{
+background:#E6D7B9;
+font-family:Arial;
+margin:30px;
+}
+
+h2{
+color:#800020;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+table,th,td{
+border:1px solid gray;
+padding:8px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>Admin Dashboard</h2>
+
+<table>
+
+<tr>
+<th>Employee</th>
+<th>Type</th>
+<th>Start</th>
+<th>End</th>
+<th>Status</th>
+</tr>
+
+<tbody id="table"></tbody>
+
+</table>
+
+<script>
+
+let requests = JSON.parse(localStorage.getItem("leaveRequests")) || []
+
+let table=document.getElementById("table")
+
+requests.forEach(r=>{
+
+table.innerHTML+=`
+
+<tr>
+<td>${r.employee}</td>
+<td>${r.type}</td>
+<td>${r.start}</td>
+<td>${r.end}</td>
+<td>${r.status}</td>
+</tr>
+
+`
+
+})
+
+</script>
+
+</body>
+</html>

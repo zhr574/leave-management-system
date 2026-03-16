@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Manager - Leave Approval</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  * { box-sizing: border-box; }
+  body { background: #E6D7B9; font-family: Arial; margin: 0; padding: 0; }
+
+  .navbar {
+    background: #800020; color: white;
+    padding: 14px 30px; display: flex;
+    justify-content: space-between; align-items: center;
+  }
+  .navbar .title { font-size: 18px; font-weight: bold; }
+  .navbar .user-info { font-size: 13px; display: flex; align-items: center; gap: 15px; }
+  .logout {
+    background: rgba(255,255,255,0.2); padding: 5px 12px;
+    border-radius: 4px; cursor: pointer; font-size: 12px;
+    border: none; color: white;
+  }
+  .logout:hover { background: rgba(255,255,255,0.35); }
+
+  .container { padding: 25px 30px; }
+
+  /* Stats */
+  .stats { display: flex; gap: 15px; margin-bottom: 25px; flex-wrap: wrap; }
+  .stat-card {
+    background: white; padding: 16px 24px; border-radius: 10px;
+    text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    min-width: 110px; border-top: 4px solid #eee;
+  }
+  .stat-card.pending  { border-color: #856404; }
+  .stat-card.approved { border-color: #155724; }
+  .stat-card.rejected { border-color: #721c24; }
+  .stat-card.draft    { border-color: #aaa; }
+  .stat-card .num { font-size: 30px; font-weight: bold; }
+  .stat-card.pending  .num { color: #856404; }
+  .stat-card.approved .num { color: #155724; }
+  .stat-card.rejected .num { color: #721c24; }
+  .stat-card.draft    .num { color: #aaa; }
+  .stat-card .lbl { font-size: 12px; color: #777; margin-top: 3px; }
+
+  /* Filters */
+  .filter-row {
+    display: flex; gap: 10px; margin-bottom: 16px;
+    align-items: center; flex-wrap: wrap;
+  }
+  .filter-row select, .filter-row input {
+    padding: 8px 12px; border: 1px solid #ddd;
+    border-radius: 5px; font-size: 13px; outline: none;
+  }
+  .filter-row select:focus, .filter-row input:focus { border-color: #800020; }
+  .refresh-btn {
+    background: #800020; color: white; padding: 8px 16px;
+    border: none; border-radius: 5px; cursor: pointer; font-size: 13px;
+  }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+  th { background: #800020; color: white; padding: 12px; text-align: left; font-size: 13px; }
+  td { padding: 12px; border-bottom: 1px solid #f0f0f0; font-size: 13px; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fdf8f0; }
+
+  .badge { padding: 4px 11px; border-radius: 12px; font-size: 11px; font-weight: bold; }
+  .submitted { background: #fff3cd; color: #856404; }
+  .approved  { background: #d4edda; color: #155724; }
+  .rejected  { background: #f8d7da; color: #721c24; }
+  .draft     { background: #e9ecef; color: #495057; }
+
+  .emp-name { font-weight: bold; color: #800020; font-size: 14px; }
+
+  .btn-approve {
+    background: #1e6f3e; color: white;
+    padding: 7px 14px; border: none; border-radius: 5px;
+    cursor: pointer; font-size: 12px; font-weight: bold; margin-right: 6px;
+  }
+  .btn-reject {
+    background: #cc3333; color: white;
+    padding: 7px 14px; border: none; border-radius: 5px;
+    cursor: pointer; font-size: 12px; font-weight: bold;
+  }
+  .btn-approve:hover { background: #155528; }
+  .btn-reject:hover  { background: #a82828; }
+
+  .empty-row td { text-align: center; color: #aaa; padding: 35px; }
+
+  .section-title { color: #800020; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <div class="title"><i class="fa-solid fa-calendar-check"></i> Leave System</div>
+  <div class="user-info">
+    <span><i class="fa-solid fa-user-tie"></i> <span id="displayName"></span></span>
+    <span style="opacity:0.7;font-size:11px;">Manager</span>
+    <button class="logout" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Stats -->
+  <div class="stats" id="stats"></div>
+
+  <!-- Filters -->
+  <div class="filter-row">
+    <select id="filterStatus" onchange="render()">
+      <option value="Submitted">Pending Approval</option>
+      <option value="All">All Requests</option>
+      <option value="Approved">Approved</option>
+      <option value="Rejected">Rejected</option>
+    </select>
+    <input type="text" id="searchName" placeholder="&#xf002; Search by employee name..." oninput="render()" style="min-width:220px;">
+    <button class="refresh-btn" onclick="render()"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+  </div>
+
+  <h3 class="section-title"><i class="fa-solid fa-inbox"></i> Leave Requests</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Employee</th>
+        <th>Leave Type</th>
+        <th>Start Date</th>
+        <th>End Date</th>
+        <th>Days</th>
+        <th>Reason</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="table"></tbody>
+  </table>
+
+</div>
+
+<script>
+  // ---- Auth ----
+  let currentUser = localStorage.getItem("currentUser");
+  let currentRole = localStorage.getItem("currentRole");
+  if (!currentUser || currentRole !== "manager") {
+    window.location.href = "login.html";
+  }
+  document.getElementById("displayName").textContent = currentUser;
+
+  function logout() {
+    localStorage.removeItem("currentUser");
+    localStorage.removeItem("currentRole");
+    window.location.href = "login.html";
+  }
+
+  // ---- Storage ----
+  function getRequests() { return JSON.parse(localStorage.getItem("leaveRequests")) || []; }
+  function saveRequests(r) { localStorage.setItem("leaveRequests", JSON.stringify(r)); }
+
+  function approve(i) {
+    if (!confirm("Approve this leave request?")) return;
+    let req = getRequests();
+    req[i].status = "Approved";
+    req[i].approvedBy = currentUser;
+    saveRequests(req);
+    render();
+  }
+
+  function reject(i) {
+    if (!confirm("Reject this leave request?")) return;
+    let req = getRequests();
+    req[i].status = "Rejected";
+    req[i].rejectedBy = currentUser;
+    saveRequests(req);
+    render();
+  }
+
+  function renderStats(requests) {
+    let pending  = requests.filter(r => r.status === "Submitted").length;
+    let approved = requests.filter(r => r.status === "Approved").length;
+    let rejected = requests.filter(r => r.status === "Rejected").length;
+    let draft    = requests.filter(r => r.status === "Draft").length;
+
+    document.getElementById("stats").innerHTML = `
+      <div class="stat-card pending">
+        <div class="num">${pending}</div>
+        <div class="lbl"><i class="fa-solid fa-clock"></i> Pending</div>
+      </div>
+      <div class="stat-card approved">
+        <div class="num">${approved}</div>
+        <div class="lbl"><i class="fa-solid fa-check"></i> Approved</div>
+      </div>
+      <div class="stat-card rejected">
+        <div class="num">${rejected}</div>
+        <div class="lbl"><i class="fa-solid fa-xmark"></i> Rejected</div>
+      </div>
+      <div class="stat-card draft">
+        <div class="num">${draft}</div>
+        <div class="lbl"><i class="fa-solid fa-pen"></i> Draft</div>
+      </div>
+    `;
+  }
+
+  function render() {
+    let requests = getRequests();
+    renderStats(requests);
+
+    let filterStatus = document.getElementById("filterStatus").value;
+    let searchName   = document.getElementById("searchName").value.trim().toLowerCase();
+
+    let filtered = requests.map((r,i) => ({...r, _i:i}));
+    if (filterStatus !== "All") filtered = filtered.filter(r => r.status === filterStatus);
+    if (searchName) filtered = filtered.filter(r => (r.employee||"").toLowerCase().includes(searchName));
+
+    let tbody = document.getElementById("table");
+    tbody.innerHTML = "";
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="8"><i class="fa-solid fa-inbox"></i><br>No requests found</td></tr>`;
+      return;
+    }
+
+    filtered.forEach(r => {
+      let badge = `<span class="badge ${r.status.toLowerCase()}">${r.status}</span>`;
+      let actions = "";
+      if (r.status === "Submitted") {
+        actions = `
+          <button class="btn-approve" onclick="approve(${r._i})">
+            <i class="fa-solid fa-check"></i> Approve
+          </button>
+          <button class="btn-reject" onclick="reject(${r._i})">
+            <i class="fa-solid fa-xmark"></i> Reject
+          </button>
+        `;
+      } else if (r.status === "Approved") {
+        actions = `<span style="color:#155724;font-size:12px;"><i class="fa-solid fa-check-circle"></i> Approved by ${r.approvedBy||"Manager"}</span>`;
+      } else if (r.status === "Rejected") {
+        actions = `<span style="color:#721c24;font-size:12px;"><i class="fa-solid fa-times-circle"></i> Rejected by ${r.rejectedBy||"Manager"}</span>`;
+      } else {
+        actions = `<span style="color:#aaa;font-size:12px;">—</span>`;
+      }
+
+      tbody.innerHTML += `
+        <tr>
+          <td><span class="emp-name"><i class="fa-solid fa-user"></i> ${r.employee || "—"}</span></td>
+          <td>${r.type}</td>
+          <td>${r.start}</td>
+          <td>${r.end}</td>
+          <td><b>${r.days || "—"}</b> day${r.days > 1 ? "s" : ""}</td>
+          <td style="max-width:160px;">${r.reason || "—"}</td>
+          <td>${badge}</td>
+          <td>${actions}</td>
+        </tr>`;
+    });
+  }
+
+  render();
+  setInterval(render, 5000);
+</script>
+</body>
+</html>

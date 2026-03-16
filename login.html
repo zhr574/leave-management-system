@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Leave System - Login</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    background: #E6D7B9;
+    font-family: Arial;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+  }
+  .login-box {
+    width: 380px;
+    background: white;
+    padding: 35px 30px;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    text-align: center;
+  }
+  .login-box h2 {
+    color: #800020;
+    margin-bottom: 5px;
+    font-size: 22px;
+  }
+  .login-box p {
+    color: #aaa;
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+  .roles {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 25px;
+    gap: 10px;
+  }
+  .role {
+    cursor: pointer;
+    padding: 14px 18px;
+    border-radius: 8px;
+    border: 2px solid #eee;
+    flex: 1;
+    transition: all 0.2s;
+    font-size: 13px;
+    color: #555;
+  }
+  .role i { font-size: 22px; display: block; margin-bottom: 6px; }
+  .role:hover { border-color: #800020; color: #800020; }
+  .selected { background: #800020; color: white !important; border-color: #800020; }
+  .form-box { display: none; }
+  .input-group {
+    position: relative;
+    margin: 10px 0;
+  }
+  .input-group i {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #aaa;
+    font-size: 14px;
+  }
+  input {
+    width: 100%;
+    padding: 10px 12px 10px 38px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    outline: none;
+  }
+  input:focus { border-color: #800020; }
+  button {
+    width: 100%;
+    padding: 11px;
+    background: #800020;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: bold;
+    margin-top: 10px;
+    transition: background 0.2s;
+  }
+  button:hover { background: #600018; }
+  .error-msg {
+    display: none;
+    color: #cc3333;
+    font-size: 13px;
+    margin-top: 8px;
+    padding: 8px;
+    background: #f8d7da;
+    border-radius: 4px;
+  }
+  .role-label {
+    font-size: 11px;
+    color: #aaa;
+    margin-bottom: 15px;
+    display: none;
+  }
+  .role-label span { color: #800020; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="login-box">
+  <h2><i class="fa-solid fa-calendar-check" style="color:#800020"></i> Leave System</h2>
+  <p>Select your role to continue</p>
+
+  <div class="roles">
+    <div class="role" onclick="selectRole('employee', this)">
+      <i class="fa-solid fa-users"></i>
+      Employee
+    </div>
+    <div class="role" onclick="selectRole('manager', this)">
+      <i class="fa-solid fa-user-tie"></i>
+      Manager
+    </div>
+    <div class="role" onclick="selectRole('admin', this)">
+      <i class="fa-solid fa-user-shield"></i>
+      Admin
+    </div>
+  </div>
+
+  <div class="role-label" id="roleLabel">Logging in as: <span id="roleName"></span></div>
+
+  <div class="form-box" id="loginForm">
+    <div class="input-group">
+      <i class="fa-solid fa-user"></i>
+      <input id="username" placeholder="Username" onkeyup="clearError()">
+    </div>
+    <div class="input-group">
+      <i class="fa-solid fa-lock"></i>
+      <input id="password" type="password" placeholder="Password" onkeyup="if(event.key==='Enter') login(); clearError();">
+    </div>
+    <button onclick="login()"><i class="fa-solid fa-right-to-bracket"></i> Login</button>
+    <div class="error-msg" id="errorMsg">Incorrect username or password. Please try again.</div>
+  </div>
+</div>
+
+<script>
+  let selectedRole = "";
+
+  // Users database
+  const users = [
+    { username: "Alia Albadi",    password: "123", role: "employee", page: "Emp.html" },
+    { username: "Dana Alhashmi",  password: "456", role: "employee", page: "Emp.html" },
+    { username: "Ahmed Alkhaldi", password: "789", role: "manager",  page: "Mng.html" },
+    { username: "Ali Alghafri",   password: "543", role: "admin",    page: "Admin.html" },
+  ];
+
+  function selectRole(role, el) {
+    selectedRole = role;
+    document.querySelectorAll(".role").forEach(r => r.classList.remove("selected"));
+    el.classList.add("selected");
+    document.getElementById("loginForm").style.display = "block";
+    document.getElementById("roleLabel").style.display = "block";
+    document.getElementById("roleName").textContent = role.charAt(0).toUpperCase() + role.slice(1);
+    document.getElementById("username").focus();
+    clearError();
+  }
+
+  function login() {
+    let username = document.getElementById("username").value.trim();
+    let password = document.getElementById("password").value;
+
+    if (!selectedRole) { alert("Please select a role first."); return; }
+    if (!username || !password) { showError("Please enter both username and password."); return; }
+
+    let match = users.find(u =>
+      u.username.toLowerCase() === username.toLowerCase() &&
+      u.password === password &&
+      u.role === selectedRole
+    );
+
+    if (match) {
+      // Save user info to localStorage
+      localStorage.setItem("currentUser", match.username);
+      localStorage.setItem("currentRole", match.role);
+      window.location.href = match.page;
+    } else {
+      showError("Incorrect username or password, or wrong role selected.");
+    }
+  }
+
+  function showError(msg) {
+    let el = document.getElementById("errorMsg");
+    el.textContent = msg;
+    el.style.display = "block";
+  }
+
+  function clearError() {
+    document.getElementById("errorMsg").style.display = "none";
+  }
+</script>
+
+</body>
+</html>
